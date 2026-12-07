@@ -31,12 +31,6 @@ fi
   done
 } >"$CONF_DIR/prometheus/objetivos/apps.yml"
 
-if [[ -n "${SOTENET_METRICAS_PUERTO:-}" ]]; then
-  printf -- '- targets: ["127.0.0.1:%s"]\n  labels: {app: "sotenet"}\n' "$SOTENET_METRICAS_PUERTO" >"$CONF_DIR/prometheus/objetivos/sotenet.yml"
-else
-  echo "[]" >"$CONF_DIR/prometheus/objetivos/sotenet.yml"
-fi
-
 cat >"$CONF_DIR/prometheus/objetivos/red.yml" <<EOF
 - targets: ["$GATEWAY_LAN"]
   labels: {destino: gateway}

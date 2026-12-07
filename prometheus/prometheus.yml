@@ -29,10 +29,6 @@ scrape_configs:
     static_configs:
       - targets: ["127.0.0.1:__CLOUDFLARED_PUERTO__"]
 
-  - job_name: sotenet
-    file_sd_configs:
-      - files: ["/etc/prometheus/objetivos/sotenet.yml"]
-
   - job_name: postgres
     file_sd_configs:
       - files: ["/etc/prometheus/objetivos/postgres.yml"]
