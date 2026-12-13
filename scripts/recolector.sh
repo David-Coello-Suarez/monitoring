@@ -13,6 +13,10 @@ escape() {
 estado="${XDG_STATE_HOME:-$HOME/.local/state}/monitoreo"
 exporter_url="${PODMAN_EXPORTER_URL:-http://127.0.0.1:9882/metrics}"
 pausa_reinicio=600
+# Unidades systemd cuyos sockets no se publican como puertos en escucha (separadas por espacio).
+# AnyDesk escucha en 7070 y abre un puerto aleatorio por cada sesión entrante, aunque
+# ad.anynet.direct=0: con la lista de puertos permitidos no se puede cubrir.
+servicios_puertos_ignorados="${SERVICIOS_PUERTOS_IGNORADOS:-anydesk.service}"
 
 # podman-exporter v1.21 con Podman 4.9 puede quedarse con la lista de contenedores vacía
 # si arranca antes que ellos (p. ej. tras reiniciar el servidor) y no se recupera solo.
@@ -77,7 +81,14 @@ revisar_podman_exporter() {
 
   echo '# HELP monitoreo_puerto_escucha Socket TCP en escucha en el host.'
   echo '# TYPE monitoreo_puerto_escucha gauge'
-  ss -Htln | awk '{print $4}' | sort -u | while read -r local; do
+  # -e añade cgroup:/ruta/unidad, visible sin root aunque el proceso sea de otro usuario.
+  ss -Htlne | awk -v ignorados="$servicios_puertos_ignorados" '
+    BEGIN { n = split(ignorados, l, " "); for (i = 1; i <= n; i++) ign[l[i]] = 1 }
+    {
+      unidad = ""
+      for (j = 5; j <= NF; j++) if ($j ~ /^cgroup:/) { unidad = $j; sub(/.*\//, "", unidad) }
+      if (!(unidad in ign)) print $4
+    }' | sort -u | while read -r local; do
     printf 'monitoreo_puerto_escucha{direccion="%s",puerto="%s"} 1\n' "$(escape "${local%:*}")" "${local##*:}"
   done
 
